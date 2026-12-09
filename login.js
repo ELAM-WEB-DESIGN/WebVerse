@@ -1,3 +1,20 @@
+// ==========================================
+// ELAM DIGITAL STUDIO - SUPABASE AUTHENTICATION
+// ==========================================
+
+const SUPABASE_URL = "https://dmznglvjciiyhxbaxxms.supabase.co";
+
+const SUPABASE_KEY = "sb_publishable_Gakmj5-Zi6VLKby5rVpvSg_2_oTXxTK";
+
+const supabaseClient = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+);
+
+
+// ==========================================
+// HTML ELEMENTS
+// ==========================================
 
 const loginForm = document.getElementById("loginForm");
 const registerForm = document.getElementById("registerForm");
@@ -11,11 +28,20 @@ const message = document.getElementById("message");
 const loginOptions = document.getElementById("loginOptions");
 const switchForm = document.getElementById("switchForm");
 
-const registerLink = document.getElementById("registerLink");
-const forgotLink = document.getElementById("forgotLink");
+
+// ==========================================
+// DISPLAY MESSAGES
+// ==========================================
+
+function showMessage(text, success = false) {
+    message.textContent = text;
+    message.style.color = success ? "#22c55e" : "#ef4444";
+}
 
 
+// ==========================================
 // SWITCH FORMS
+// ==========================================
 
 function showForm(form) {
 
@@ -35,128 +61,266 @@ function showForm(form) {
         switchForm.classList.remove("hidden");
 
         formTitle.textContent = "Welcome Back";
+
         formDescription.textContent =
             "Sign in to access your customer dashboard.";
 
         switchForm.innerHTML =
-            `Don't have an account? <a href="#" id="registerLink">Create Account</a>`;
-
-document.getElementById("registerLink").onclick = (e) => {
-    e.preventDefault();
-    showForm("register");
-};
-
+            `Don't have an account? <a href="#" data-form="register">Create Account</a>`;
     }
 
-if (form === "register") {
+    else if (form === "register") {
 
-    registerForm.classList.remove("hidden");
-    switchForm.classList.remove("hidden");
+        registerForm.classList.remove("hidden");
+        switchForm.classList.remove("hidden");
 
-    formTitle.textContent = "Create Account";
-    formDescription.textContent =
-        "Join ELAM DIGITAL STUDIO and manage your projects.";
+        formTitle.textContent = "Create Account";
 
-    switchForm.innerHTML =
-        `Already have an account? <a href="#" id="loginLink">Sign In</a>`;
+        formDescription.textContent =
+            "Join ELAM DIGITAL STUDIO and manage your projects.";
 
-    document.getElementById("loginLink").onclick = (e) => {
-        e.preventDefault();
-        showForm("login");
-    };
+        switchForm.innerHTML =
+            `Already have an account? <a href="#" data-form="login">Sign In</a>`;
+    }
 
+    else if (form === "forgot") {
+
+        forgotForm.classList.remove("hidden");
+        switchForm.classList.remove("hidden");
+
+        formTitle.textContent = "Reset Password";
+
+        formDescription.textContent =
+            "Enter your email to request password recovery.";
+
+        switchForm.innerHTML =
+            `<a href="#" data-form="login">Back to Login</a>`;
+    }
 }
 
-if (form === "forgot") {
 
-    forgotForm.classList.remove("hidden");
+// ==========================================
+// FORM NAVIGATION
+// ==========================================
 
-    formTitle.textContent = "Reset Password";
-    formDescription.textContent =
-        "Enter your email to request password recovery.";
+switchForm.addEventListener("click", function(e) {
 
-    switchForm.classList.remove("hidden");
+    const link = e.target.closest("[data-form]");
 
-    switchForm.innerHTML =
-        `<a href="#" id="backLogin">Back to Login</a>`;
+    if (!link) return;
 
-    document.getElementById("backLogin").onclick = (e) => {
-        e.preventDefault();
-        showForm("login");
-    };
+    e.preventDefault();
 
-}
-}
+    showForm(link.dataset.form);
 
-registerLink.addEventListener("click", (e) => {
+});
+
+
+// Original login page links
+
+document.getElementById("registerLink")?.addEventListener("click", function(e) {
     e.preventDefault();
     showForm("register");
 });
 
-forgotLink.addEventListener("click", (e) => {
+document.getElementById("forgotLink")?.addEventListener("click", function(e) {
     e.preventDefault();
     showForm("forgot");
 });
 
 
-// REGISTRATION
+// ==========================================
+// CREATE ACCOUNT
+// ==========================================
 
-registerForm.addEventListener("submit", function (e) {
+registerForm.addEventListener("submit", async function(e) {
 
     e.preventDefault();
 
     const name = document.getElementById("registerName").value.trim();
+
     const email = document.getElementById("registerEmail").value.trim().toLowerCase();
 
     const password = document.getElementById("registerPassword").value;
-    const confirm = document.getElementById("confirmPassword").value;
+
+    const confirmPassword = document.getElementById("confirmPassword").value;
+
+    if (!name) {
+        showMessage("Please enter your name.");
+        return;
+    }
+
+    if (!email) {
+        showMessage("Please enter your email.");
+        return;
+    }
 
     if (password.length < 8) {
-        message.textContent = "Password must have at least 8 characters.";
+        showMessage("Your password must contain at least 8 characters.");
         return;
     }
 
-    if (password !== confirm) {
-        message.textContent = "Passwords do not match.";
+    if (password !== confirmPassword) {
+        showMessage("Your passwords do not match.");
         return;
     }
 
-    const users = JSON.parse(localStorage.getItem("demoUsers") || "[]");
+    const button = registerForm.querySelector('button[type="submit"]');
 
-    const existing = users.find(user => user.email === email);
+    if (button) button.disabled = true;
 
-    if (existing) {
-        message.textContent = "This email is already registered.";
-        return;
+    showMessage("Creating your account...", true);
+
+    try {
+
+        const { data, error } = await supabaseClient.auth.signUp({
+
+            email: email,
+
+            password: password,
+
+            options: {
+                data: {
+                    full_name: name
+                }
+            }
+
+        });
+
+        if (error) throw error;
+
+        if (data.session) {
+
+            showMessage("Account created successfully!", true);
+
+            setTimeout(() => {
+                window.location.href = "dashboard.html";
+            }, 1000);
+
+        } else {
+
+            showMessage(
+                "Account created! Check your email for a verification link.",
+                true
+            );
+
+        }
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+    } finally {
+
+        if (button) button.disabled = false;
+
     }
-
-    // DEMO ONLY: never store real passwords in localStorage.
-
-    message.textContent =
-        "This demo does not securely create accounts. Connect Supabase before enabling registration.";
 
 });
 
 
+// ==========================================
 // LOGIN
+// ==========================================
 
-loginForm.addEventListener("submit", function (e) {
+loginForm.addEventListener("submit", async function(e) {
 
     e.preventDefault();
 
-    message.textContent =
-        "Demo login is not connected. Connect Supabase to enable secure sign-in.";
+    const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+
+    const password = document.getElementById("loginPassword").value;
+
+    const button = loginForm.querySelector('button[type="submit"]');
+
+    if (button) button.disabled = true;
+
+    showMessage("Signing you in...", true);
+
+    try {
+
+        const { data, error } = await supabaseClient.auth.signInWithPassword({
+
+            email: email,
+
+            password: password
+
+        });
+
+        if (error) throw error;
+
+        showMessage("Login successful! Redirecting...", true);
+
+        setTimeout(() => {
+            window.location.href = "dashboard.html";
+        }, 1000);
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+    } finally {
+
+        if (button) button.disabled = false;
+
+    }
 
 });
 
 
+// ==========================================
 // FORGOT PASSWORD
+// ==========================================
 
-forgotForm.addEventListener("submit", function (e) {
+forgotForm.addEventListener("submit", async function(e) {
 
     e.preventDefault();
 
-    message.textContent =
-        "Password recovery is not connected yet. Set up Supabase authentication to enable it.";
+    const email = document.getElementById("forgotEmail").value.trim().toLowerCase();
+
+    const button = forgotForm.querySelector('button[type="submit"]');
+
+    if (button) button.disabled = true;
+
+    showMessage("Sending password reset email...", true);
+
+    try {
+
+        const redirectURL =
+            new URL("update-password.html", window.location.href).href;
+
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(
+
+            email,
+
+            {
+                redirectTo: redirectURL
+            }
+
+        );
+
+        if (error) throw error;
+
+        showMessage(
+            "Password reset instructions have been sent to your email.",
+            true
+        );
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+    } finally {
+
+        if (button) button.disabled = false;
+
+    }
 
 });
+
+
+// ==========================================
+// INITIALIZE
+// ==========================================
+
+showForm("login");

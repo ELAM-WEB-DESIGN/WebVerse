@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Customer Dashboard | ELAM DIGITAL STUDIO</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #080b18;
+            color: white;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 22px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #252b43;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: bold;
+            color: #a78bfa;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-weight: bold;
+        }
+
+        .logout {
+            background: #ef4444;
+            color: white;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 55px auto;
+            padding: 20px;
+        }
+
+        .welcome {
+            margin-bottom: 35px;
+        }
+
+        .welcome h1 {
+            font-size: 34px;
+            margin-bottom: 10px;
+        }
+
+        .welcome p {
+            color: #aab0c5;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #12182c;
+            border: 1px solid #29314c;
+            border-radius: 14px;
+            padding: 25px;
+        }
+
+        .card h2 {
+            color: #a78bfa;
+            margin-bottom: 12px;
+            font-size: 19px;
+        }
+
+        .card p {
+            color: #b8bfd2;
+            line-height: 1.6;
+        }
+
+        .status {
+            margin-top: 30px;
+            padding: 25px;
+            background: #12182c;
+            border-radius: 14px;
+            border: 1px solid #29314c;
+        }
+
+        .status h2 {
+            margin-bottom: 12px;
+        }
+
+        .status p {
+            color: #b8bfd2;
+        }
+
+        @media(max-width: 600px) {
+            header {
+                padding: 18px;
+            }
+
+            .welcome h1 {
+                font-size: 27px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">ELAM DIGITAL STUDIO</div>
+
+    <button class="logout" id="logoutButton">
+        Log Out
+    </button>
+</header>
+
+<main>
+
+    <section class="welcome">
+        <h1 id="welcomeMessage">Welcome!</h1>
+        <p>Manage your website projects and account from one place.</p>
+    </section>
+
+    <section class="dashboard-grid">
+
+        <div class="card">
+            <h2>My Projects</h2>
+            <p>View and manage your website projects.</p>
+        </div>
+
+        <div class="card">
+            <h2>My Orders</h2>
+            <p>Keep track of your website design orders.</p>
+        </div>
+
+        <div class="card">
+            <h2>Account</h2>
+            <p id="accountEmail">Loading account...</p>
+        </div>
+
+    </section>
+
+    <section class="status">
+        <h2>Project Updates</h2>
+        <p>Your project updates will appear here when available.</p>
+    </section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+    const SUPABASE_URL = "https://dmznglvjciiyhxbaxxms.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_Gakmj5-Zi6VLKby5rVpvSg_2_oTXxTK";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+    async function loadDashboard() {
+
+        const { data, error } = await supabaseClient.auth.getSession();
+
+        if (error || !data.session) {
+            window.location.href = "login.html";
+            return;
+        }
+
+        const user = data.session.user;
+
+        const name = user.user_metadata?.full_name || "Customer";
+
+        document.getElementById("welcomeMessage").textContent =
+            "Welcome, " + name + "!";
+
+        document.getElementById("accountEmail").textContent =
+            user.email;
+    }
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+
+        const { error } = await supabaseClient.auth.signOut();
+
+        if (error) {
+            alert(error.message);
+            return;
+        }
+
+        window.location.href = "login.html";
+    });
+
+    loadDashboard();
+</script>
+
+</body>
+</html>
